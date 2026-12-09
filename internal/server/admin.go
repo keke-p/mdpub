@@ -3,11 +3,13 @@ package server
 import (
 	"bytes"
 	"errors"
+	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
 	"unicode/utf8"
 
+	"mdpub/internal/auth"
 	"mdpub/internal/db"
 	"mdpub/internal/slug"
 )
@@ -142,14 +144,46 @@ func (s *Server) handleEdit(w http.ResponseWriter, r *http.Request) {
 	s.render(w, http.StatusOK, "edit", d)
 }
 
-// articleFromForm reads and validates the edit form.
-func articleFromForm(r *http.Request) (*db.Article, error) {
+// Limits for an article's reader password.
+const (
+	minPagePassword = 4
+	maxPagePassword = 200
+)
+
+// articleFromForm reads and validates the edit form. existing is the
+// stored article (nil when creating); its password is kept unless the form
+// sets a new one or clears it.
+func articleFromForm(r *http.Request, existing *db.Article) (*db.Article, error) {
 	a := &db.Article{
 		Title:       strings.TrimSpace(r.PostFormValue("title")),
 		Slug:        strings.TrimSpace(r.PostFormValue("slug")),
 		Description: strings.TrimSpace(r.PostFormValue("description")),
 		Body:        strings.ReplaceAll(r.PostFormValue("body"), "\r\n", "\n"),
-		Status:      r.PostFormValue("status"),
+	}
+	if existing != nil {
+		a.ID = existing.ID
+		a.PasswordHash = existing.PasswordHash
+	}
+	switch r.PostFormValue("status") {
+	case db.StatusDraft:
+		a.Status = db.StatusDraft
+	case db.StatusPublished:
+		a.Status = db.StatusPublished
+	case db.VisibilityUnlisted:
+		a.Status, a.Unlisted = db.StatusPublished, true
+	}
+	if r.PostFormValue("page_password_clear") != "" {
+		a.PasswordHash = ""
+	}
+	if pw := r.PostFormValue("page_password"); pw != "" {
+		if n := utf8.RuneCountInString(pw); n < minPagePassword || n > maxPagePassword {
+			return a, fmt.Errorf("閲覧パスワードは%d〜%d文字にしてください", minPagePassword, maxPagePassword)
+		}
+		h, err := auth.HashPassword(pw)
+		if err != nil {
+			return a, err
+		}
+		a.PasswordHash = h
 	}
 	switch {
 	case a.Title == "":
@@ -158,7 +192,7 @@ func articleFromForm(r *http.Request) (*db.Article, error) {
 		return a, errors.New("タイトルが長すぎます（300文字まで）")
 	case utf8.RuneCountInString(a.Description) > 500:
 		return a, errors.New("descriptionが長すぎます（500文字まで）")
-	case a.Status != db.StatusDraft && a.Status != db.StatusPublished:
+	case a.Status == "":
 		return a, errors.New("状態が不正です")
 	}
 	if err := slug.Validate(a.Slug); err != nil {
@@ -174,6 +208,8 @@ type saveResponse struct {
 	EditURL   string `json:"editURL"`
 	PublicURL string `json:"publicURL,omitempty"`
 	Message   string `json:"message"`
+	// HasPassword reports whether a reader password is stored.
+	HasPassword bool `json:"hasPassword"`
 }
 
 func (s *Server) saveFailed(w http.ResponseWriter, r *http.Request, a *db.Article, isNew bool, status int, msg string) {
@@ -189,7 +225,7 @@ func (s *Server) saveFailed(w http.ResponseWriter, r *http.Request, a *db.Articl
 func (s *Server) saveSucceeded(w http.ResponseWriter, r *http.Request, a *db.Article, created bool, msg string) {
 	editURL := "/_admin/articles/" + strconv.FormatInt(a.ID, 10)
 	if wantsJSON(r) {
-		resp := saveResponse{OK: true, ID: a.ID, Created: created, EditURL: editURL, Message: msg}
+		resp := saveResponse{OK: true, ID: a.ID, Created: created, EditURL: editURL, Message: msg, HasPassword: a.HasPassword()}
 		if a.IsPublished() {
 			resp.PublicURL = "/" + a.Slug + "/"
 		}
@@ -208,7 +244,7 @@ func (s *Server) handleCreate(w http.ResponseWriter, r *http.Request) {
 		s.adminError(w, r, http.StatusBadRequest, "フォームを読み取れません: "+err.Error())
 		return
 	}
-	a, err := articleFromForm(r)
+	a, err := articleFromForm(r, nil)
 	if err != nil {
 		s.saveFailed(w, r, a, true, http.StatusUnprocessableEntity, err.Error())
 		return
@@ -238,8 +274,7 @@ func (s *Server) handleUpdate(w http.ResponseWriter, r *http.Request) {
 		s.adminError(w, r, http.StatusBadRequest, "フォームを読み取れません: "+err.Error())
 		return
 	}
-	a, err := articleFromForm(r)
-	a.ID = existing.ID
+	a, err := articleFromForm(r, existing)
 	if err != nil {
 		s.saveFailed(w, r, a, false, http.StatusUnprocessableEntity, err.Error())
 		return
@@ -257,15 +292,7 @@ func (s *Server) handleUpdate(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, r, err)
 		return
 	}
-	msg := "保存しました"
-	switch {
-	case a.IsPublished() && !prev.IsPublished():
-		msg = "公開しました"
-	case !a.IsPublished() && prev.IsPublished():
-		msg = "下書きに戻し、公開ページを削除しました"
-	case a.IsPublished():
-		msg = "保存して公開ページを更新しました"
-	}
+	msg := saveMessage(prev, a)
 	s.log.Info("article updated", "id", a.ID, "slug", a.Slug, "status", a.Status)
 	s.saveSucceeded(w, r, a, false, msg)
 }
@@ -311,4 +338,32 @@ func (s *Server) handleRebuild(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	http.Redirect(w, r, "/_admin/?msg=rebuilt", http.StatusSeeOther)
+}
+
+// saveMessage describes what an update did to the public site.
+func saveMessage(prev, a *db.Article) string {
+	msg := "保存しました"
+	switch {
+	case a.IsListed() && !prev.IsPublished():
+		msg = "公開しました"
+	case a.IsUnlisted() && !prev.IsPublished():
+		msg = "非公開ページとして公開しました（一覧・フィードには表示されません）"
+	case !a.IsPublished() && prev.IsPublished():
+		msg = "下書きに戻し、公開ページを削除しました"
+	case a.IsUnlisted() && prev.IsListed():
+		msg = "非公開にしました（一覧・フィードから外しました）"
+	case a.IsListed() && prev.IsUnlisted():
+		msg = "公開して一覧・フィードに表示しました"
+	case a.IsPublished():
+		msg = "保存して公開ページを更新しました"
+	}
+	switch {
+	case a.IsProtected() && !prev.IsProtected():
+		msg += "。閲覧にはパスワードが必要です"
+	case a.IsProtected() && a.PasswordHash != prev.PasswordHash:
+		msg += "。閲覧パスワードを変更しました"
+	case a.IsUnlisted() && prev.IsProtected():
+		msg += "。パスワードなしで閲覧できます"
+	}
+	return msg
 }

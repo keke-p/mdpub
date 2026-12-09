@@ -54,7 +54,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); out
 .badge-draft { color: var(--fg-muted); border-color: var(--border); }
 @media (prefers-color-scheme: dark) { .badge-published { color: #3fb950; border-color: #238636; } }
 
-.fields { display: grid; grid-template-columns: 1fr 1fr 160px; gap: 12px 16px; margin-bottom: 16px; }
+.fields { display: grid; grid-template-columns: 1fr 1fr 220px; gap: 12px 16px; margin-bottom: 16px; }
 .field { display: flex; flex-direction: column; gap: 4px; font-weight: 600; }
 .field input, .field select { font-weight: 400; }
 .field-title { grid-column: 1 / -1; }
@@ -97,3 +97,15 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); out
 .image-meta { font-size: 12px; }
 
 .head-links { display: flex; align-items: center; }
+
+.badge-unlisted { color: #9a6700; border-color: #9a6700; }
+@media (prefers-color-scheme: dark) { .badge-unlisted { color: #d29922; border-color: #9e6a03; } }
+.field-password { grid-column: 1 / -1; margin: 0; padding: 8px 12px 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-subtle); }
+.field-password[hidden] { display: none; }
+.field-password legend { padding: 0 4px; }
+.password-state { font-weight: 400; font-size: 12px; color: var(--fg-muted); margin-left: 4px; }
+.field-help { margin: 0 0 8px; font-weight: 400; font-size: 12px; }
+.password-row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.password-row input[type="password"] { flex: 1; min-width: 200px; max-width: 360px; font-weight: 400; }
+.password-clear { display: inline-flex; align-items: center; gap: 6px; font-weight: 400; cursor: pointer; }
+.password-clear[hidden] { display: none; }

@@ -168,11 +168,39 @@
       if (j.created) { window.location.href = j.editURL + "?msg=created"; return; }
       setStatus(j.message || "保存しました");
       updatePublicLink(j.publicURL);
+      updatePasswordField(j.hasPassword);
     }).catch(function (err) {
       saving = false;
       setStatus("保存に失敗しました: " + err.message, true);
     });
   }
+  // ---- visibility + reader password ----
+  var statusSel = document.getElementById("status");
+  var pwField = document.getElementById("password-field");
+  var pwInput = document.getElementById("page-password");
+  var pwClear = document.getElementById("password-clear");
+  var pwState = document.getElementById("password-state");
+  function syncPasswordVisibility() {
+    if (pwField && statusSel) pwField.hidden = statusSel.value !== "unlisted";
+  }
+  if (statusSel) statusSel.addEventListener("change", syncPasswordVisibility);
+  if (pwClear) {
+    var clearBox = pwClear.querySelector("input");
+    clearBox.addEventListener("change", function () {
+      pwInput.disabled = clearBox.checked;
+      if (clearBox.checked) pwInput.value = "";
+    });
+  }
+  function updatePasswordField(has) {
+    if (!pwField) return;
+    pwInput.value = "";
+    pwInput.disabled = false;
+    pwInput.placeholder = has ? "変更する場合のみ入力" : "設定する場合は入力（4文字以上）";
+    pwState.textContent = has ? "🔒 設定済み" : "未設定";
+    pwClear.hidden = !has;
+    pwClear.querySelector("input").checked = false;
+  }
+
   function updatePublicLink(url) {
     var holder = document.querySelector(".head-links");
     if (!holder) return;

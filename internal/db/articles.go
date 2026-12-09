@@ -25,12 +25,43 @@ type Article struct {
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
 	PublishedAt time.Time // zero if never published
+	// Unlisted keeps a published article out of the index and the feed.
+	Unlisted bool
+	// PasswordHash (Argon2id, "" = none) protects an unlisted article.
+	PasswordHash string
 }
 
-// IsPublished reports whether the article is public.
+// IsPublished reports whether the article can be reached at its URL
+// (listed or unlisted).
 func (a *Article) IsPublished() bool { return a.Status == StatusPublished }
 
-const articleCols = `id, slug, title, description, body, status, created_at, updated_at, published_at`
+// IsUnlisted reports whether the article is published but not listed.
+func (a *Article) IsUnlisted() bool { return a.IsPublished() && a.Unlisted }
+
+// IsListed reports whether the article appears in the index and the feed.
+func (a *Article) IsListed() bool { return a.IsPublished() && !a.Unlisted }
+
+// IsProtected reports whether reading the article requires its password.
+func (a *Article) IsProtected() bool { return a.IsUnlisted() && a.PasswordHash != "" }
+
+// HasPassword reports whether a password is stored (even if inactive).
+func (a *Article) HasPassword() bool { return a.PasswordHash != "" }
+
+// Visibility is the edit form's combined status value.
+func (a *Article) Visibility() string {
+	switch {
+	case a.IsUnlisted():
+		return VisibilityUnlisted
+	case a.IsPublished():
+		return StatusPublished
+	}
+	return StatusDraft
+}
+
+// VisibilityUnlisted is the edit form value for a published, unlisted article.
+const VisibilityUnlisted = "unlisted"
+
+const articleCols = `id, slug, title, description, body, status, created_at, updated_at, published_at, unlisted, password_hash`
 
 type scanner interface{ Scan(...any) error }
 
@@ -38,7 +69,7 @@ func scanArticle(s scanner) (*Article, error) {
 	var a Article
 	var created, updated int64
 	var published sql.NullInt64
-	if err := s.Scan(&a.ID, &a.Slug, &a.Title, &a.Description, &a.Body, &a.Status, &created, &updated, &published); err != nil {
+	if err := s.Scan(&a.ID, &a.Slug, &a.Title, &a.Description, &a.Body, &a.Status, &created, &updated, &published, &a.Unlisted, &a.PasswordHash); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, ErrNotFound
 		}
@@ -95,9 +126,15 @@ func (d *DB) ListArticles(ctx context.Context) ([]*Article, error) {
 	return d.listArticles(ctx, `SELECT `+articleCols+` FROM articles ORDER BY updated_at DESC, id DESC`)
 }
 
-// ListPublished returns published articles, newest first. limit <= 0 means all.
-func (d *DB) ListPublished(ctx context.Context, limit int) ([]*Article, error) {
-	q := `SELECT ` + articleCols + ` FROM articles WHERE status = 'published' ORDER BY published_at DESC, id DESC`
+// ListPublished returns every published article, listed or not, newest first.
+func (d *DB) ListPublished(ctx context.Context) ([]*Article, error) {
+	return d.listArticles(ctx, `SELECT `+articleCols+` FROM articles WHERE status = 'published' ORDER BY published_at DESC, id DESC`)
+}
+
+// ListListed returns published, listed articles (index and feed), newest
+// first. limit <= 0 means all.
+func (d *DB) ListListed(ctx context.Context, limit int) ([]*Article, error) {
+	q := `SELECT ` + articleCols + ` FROM articles WHERE status = 'published' AND unlisted = 0 ORDER BY published_at DESC, id DESC`
 	if limit > 0 {
 		return d.listArticles(ctx, q+` LIMIT ?`, limit)
 	}
@@ -116,8 +153,8 @@ func (d *DB) CreateArticle(ctx context.Context, a *Article) error {
 		return err
 	}
 	defer tx.Rollback()
-	res, err := tx.ExecContext(ctx, `INSERT INTO articles (slug, title, description, body, status, created_at, updated_at, published_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-		a.Slug, a.Title, a.Description, a.Body, a.Status, now.Unix(), now.Unix(), nullTime(a.PublishedAt))
+	res, err := tx.ExecContext(ctx, `INSERT INTO articles (slug, title, description, body, status, created_at, updated_at, published_at, unlisted, password_hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		a.Slug, a.Title, a.Description, a.Body, a.Status, now.Unix(), now.Unix(), nullTime(a.PublishedAt), a.Unlisted, a.PasswordHash)
 	if isUniqueViolation(err) {
 		return ErrSlugTaken
 	}
@@ -154,8 +191,8 @@ func (d *DB) UpdateArticle(ctx context.Context, a *Article) (*Article, error) {
 	if a.IsPublished() && a.PublishedAt.IsZero() {
 		a.PublishedAt = now
 	}
-	_, err = tx.ExecContext(ctx, `UPDATE articles SET slug = ?, title = ?, description = ?, body = ?, status = ?, updated_at = ?, published_at = ? WHERE id = ?`,
-		a.Slug, a.Title, a.Description, a.Body, a.Status, now.Unix(), nullTime(a.PublishedAt), a.ID)
+	_, err = tx.ExecContext(ctx, `UPDATE articles SET slug = ?, title = ?, description = ?, body = ?, status = ?, updated_at = ?, published_at = ?, unlisted = ?, password_hash = ? WHERE id = ?`,
+		a.Slug, a.Title, a.Description, a.Body, a.Status, now.Unix(), nullTime(a.PublishedAt), a.Unlisted, a.PasswordHash, a.ID)
 	if isUniqueViolation(err) {
 		return nil, ErrSlugTaken
 	}

@@ -5,6 +5,8 @@
 <title>{{.Title}} | {{.SiteTitle}}</title>
 {{- with .Description}}
 <meta name="description" content="{{.}}">{{end}}
+{{- if .NoIndex}}
+<meta name="robots" content="noindex, nofollow">{{end}}
 <link rel="canonical" href="{{.URL}}">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="{{.SiteTitle}}">

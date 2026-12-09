@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+{{template "head-common" .}}
+<title>パスワードが必要です | {{.SiteTitle}}</title>
+<meta name="robots" content="noindex, nofollow">
+</head>
+<body>
+{{template "header" .}}
+<main>
+<form class="unlock-form" method="post">
+<h1>パスワードが必要です</h1>
+<p>このページを表示するにはパスワードを入力してください。</p>
+{{- with .Error}}
+<p class="unlock-error" role="alert">{{.}}</p>
+{{- end}}
+<label>パスワード
+<input type="password" name="password" required autofocus autocomplete="current-password">
+</label>
+<button type="submit">表示する</button>
+</form>
+</main>
+{{template "footer" .}}
+</body>
+</html>

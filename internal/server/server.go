@@ -36,10 +36,13 @@ type Server struct {
 	site    *site.Site
 	log     *slog.Logger
 	limiter *auth.RateLimiter
-	admin   map[string]*template.Template
-	assets  http.Handler
-	css     []byte // generated chroma stylesheet
-	now     func() time.Time
+	// unlockLimiter limits wrong passwords for protected articles (per IP).
+	unlockLimiter *auth.RateLimiter
+	unlockSecret  []byte
+	admin         map[string]*template.Template
+	assets        http.Handler
+	css           []byte // generated chroma stylesheet
+	now           func() time.Time
 }
 
 // New builds the server.
@@ -50,8 +53,10 @@ func New(cfg *config.Config, database *db.DB, st *site.Site, log *slog.Logger) (
 		site:    st,
 		log:     log,
 		limiter: auth.NewRateLimiter(5, 15*time.Minute),
-		admin:   map[string]*template.Template{},
-		now:     time.Now,
+		// Readers share links; allow a few more typos than the admin login.
+		unlockLimiter: auth.NewRateLimiter(10, 15*time.Minute),
+		admin:         map[string]*template.Template{},
+		now:           time.Now,
 	}
 	funcs := template.FuncMap{
 		"localtime": func(t time.Time) string { return t.In(time.Local).Format("2006-01-02 15:04") },
@@ -64,6 +69,11 @@ func New(cfg *config.Config, database *db.DB, st *site.Site, log *slog.Logger) (
 		}
 		s.admin[page] = t
 	}
+	secret, err := loadUnlockSecret(context.Background(), database)
+	if err != nil {
+		return nil, fmt.Errorf("unlock secret: %w", err)
+	}
+	s.unlockSecret = secret
 	css, err := highlightCSS()
 	if err != nil {
 		return nil, err
@@ -105,6 +115,10 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/_admin/", s.handleAdminFallback)
 
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPost {
+			s.handleUnlock(w, r) // password form of protected articles; 405 otherwise
+			return
+		}
 		if r.Method != http.MethodGet && r.Method != http.MethodHead {
 			w.Header().Set("Allow", "GET, HEAD")
 			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)

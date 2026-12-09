@@ -16,11 +16,21 @@
 <span class="slug-input"><span class="slug-prefix">{{.BaseURL}}/</span><input name="slug" value="{{$a.Slug}}" required maxlength="200" pattern="[a-z0-9_\-\/]+" autocomplete="off" spellcheck="false" placeholder="notes/2026/example"></span>
 </label>
 <label class="field field-status">状態
-<select name="status">
-<option value="draft"{{if not $a.IsPublished}} selected{{end}}>下書き</option>
-<option value="published"{{if $a.IsPublished}} selected{{end}}>公開</option>
+<select name="status" id="status">
+{{- $v := $a.Visibility}}
+<option value="draft"{{if eq $v "draft"}} selected{{end}}>下書き</option>
+<option value="published"{{if eq $v "published"}} selected{{end}}>公開</option>
+<option value="unlisted"{{if eq $v "unlisted"}} selected{{end}}>非公開（一覧に出さない）</option>
 </select>
 </label>
+<fieldset class="field field-password" id="password-field" data-has-password="{{if $a.HasPassword}}1{{end}}"{{if ne $v "unlisted"}} hidden{{end}}>
+<legend>閲覧パスワード（任意） <span id="password-state" class="password-state">{{if $a.HasPassword}}🔒 設定済み{{else}}未設定{{end}}</span></legend>
+<p class="field-help muted">非公開ページはトップページの一覧・フィードに出ず、URLを知っている人だけが開けます。パスワードを設定すると、閲覧時に入力が必要になります。</p>
+<div class="password-row">
+<input type="password" name="page_password" id="page-password" autocomplete="new-password" minlength="4" maxlength="200" placeholder="{{if $a.HasPassword}}変更する場合のみ入力{{else}}設定する場合は入力（4文字以上）{{end}}">
+<label class="password-clear" id="password-clear"{{if not $a.HasPassword}} hidden{{end}}><input type="checkbox" name="page_password_clear" value="1"> パスワードを外す</label>
+</div>
+</fieldset>
 <label class="field field-description">description（任意・OGPに使用）
 <input name="description" value="{{$a.Description}}" maxlength="500" autocomplete="off">
 </label>

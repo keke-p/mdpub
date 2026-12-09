@@ -98,6 +98,12 @@ func (s *Site) RebuildIfNeeded(ctx context.Context) (bool, error) {
 	return true, s.RebuildAll(ctx)
 }
 
+// hasStaticPage reports whether the article is written to the public
+// directory. Password-protected articles never are: the server renders them
+// on demand after checking the password, so they cannot be read by anyone
+// serving or copying DATA_DIR/public.
+func hasStaticPage(a *db.Article) bool { return a != nil && a.IsPublished() && !a.IsProtected() }
+
 // RebuildAll regenerates every published article, the index and the feed,
 // and removes pages of articles that are no longer published.
 func (s *Site) RebuildAll(ctx context.Context) error {
@@ -107,12 +113,15 @@ func (s *Site) RebuildAll(ctx context.Context) error {
 	if err := s.EnsureDirs(); err != nil {
 		return err
 	}
-	articles, err := s.db.ListPublished(ctx, 0)
+	articles, err := s.db.ListPublished(ctx)
 	if err != nil {
 		return err
 	}
 	keep := map[string]bool{}
 	for _, a := range articles {
+		if !hasStaticPage(a) {
+			continue
+		}
 		if err := s.writeArticle(a); err != nil {
 			return fmt.Errorf("article %q: %w", a.Slug, err)
 		}
@@ -136,18 +145,18 @@ func (s *Site) RebuildAll(ctx context.Context) error {
 func (s *Site) ArticleSaved(ctx context.Context, prev, cur *db.Article) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	wasPublic := prev != nil && prev.IsPublished()
-	if wasPublic && (!cur.IsPublished() || prev.Slug != cur.Slug) {
+	hadPage := hasStaticPage(prev)
+	if hadPage && (!hasStaticPage(cur) || prev.Slug != cur.Slug) {
 		if err := s.removeArticle(prev.Slug); err != nil {
 			return err
 		}
 	}
-	if cur.IsPublished() {
+	if hasStaticPage(cur) {
 		if err := s.writeArticle(cur); err != nil {
 			return err
 		}
 	}
-	if wasPublic || cur.IsPublished() {
+	if (prev != nil && prev.IsListed()) || cur.IsListed() {
 		return s.writeIndexAndFeed(ctx)
 	}
 	return nil
@@ -160,10 +169,27 @@ func (s *Site) ArticleDeleted(ctx context.Context, prev *db.Article) error {
 	if err := s.removeArticle(prev.Slug); err != nil {
 		return err
 	}
-	if prev.IsPublished() {
+	if prev.IsListed() {
 		return s.writeIndexAndFeed(ctx)
 	}
 	return nil
+}
+
+// RenderArticle renders an article page (used to serve protected articles,
+// which are not written to disk).
+func (s *Site) RenderArticle(a *db.Article) ([]byte, error) { return s.renderArticle(a) }
+
+// RenderProtected renders the password form for a protected article. It
+// reveals nothing about the article but its URL.
+func (s *Site) RenderProtected(a *db.Article, errMsg string) ([]byte, error) {
+	var buf bytes.Buffer
+	err := s.tmpl.ExecuteTemplate(&buf, "protected.html", protectedPage{pageData: s.base(s.ArticleURL(a.Slug)), Error: errMsg})
+	return buf.Bytes(), err
+}
+
+type protectedPage struct {
+	pageData
+	Error string
 }
 
 // Render renders Markdown with the site's renderer (also used for previews).
@@ -186,6 +212,7 @@ type articlePage struct {
 	ShowUpdated bool
 	HasMermaid  bool
 	HasMath     bool
+	NoIndex     bool // unlisted: keep search engines away
 }
 
 func (s *Site) base(url string) pageData {
@@ -220,6 +247,7 @@ func (s *Site) renderArticle(a *db.Article) ([]byte, error) {
 		ShowUpdated: local(a.UpdatedAt).Format("2006-01-02") != local(a.PublishedAt).Format("2006-01-02"),
 		HasMermaid:  res.HasMermaid,
 		HasMath:     res.HasMath,
+		NoIndex:     a.IsUnlisted(),
 	}
 	var buf bytes.Buffer
 	if err := s.tmpl.ExecuteTemplate(&buf, "article.html", p); err != nil {
@@ -328,7 +356,7 @@ type indexEntry struct {
 }
 
 func (s *Site) writeIndexAndFeed(ctx context.Context) error {
-	articles, err := s.db.ListPublished(ctx, 0)
+	articles, err := s.db.ListListed(ctx, 0)
 	if err != nil {
 		return err
 	}

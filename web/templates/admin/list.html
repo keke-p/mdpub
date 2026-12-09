@@ -10,7 +10,7 @@
 {{- range .Articles}}
 <tr>
 <td><a href="/_admin/articles/{{.ID}}">{{.Title}}</a></td>
-<td>{{if .IsPublished}}<span class="badge badge-published">公開</span>{{else}}<span class="badge badge-draft">下書き</span>{{end}}</td>
+<td>{{if .IsUnlisted}}<span class="badge badge-unlisted" title="一覧・フィードに表示されません{{if .IsProtected}}。閲覧にはパスワードが必要です{{end}}">{{if .IsProtected}}🔒 {{end}}非公開</span>{{else if .IsPublished}}<span class="badge badge-published">公開</span>{{else}}<span class="badge badge-draft">下書き</span>{{end}}</td>
 <td><code>{{.Slug}}</code></td>
 <td><time datetime="{{.UpdatedAt.Format "2006-01-02T15:04:05Z07:00"}}">{{localtime .UpdatedAt}}</time></td>
 <td>{{if .IsPublished}}<a href="/{{.Slug}}/" target="_blank" rel="noopener" data-qr="/{{.Slug}}/">/{{.Slug}}/ ↗</a>{{else}}<span class="muted">—</span>{{end}}</td>

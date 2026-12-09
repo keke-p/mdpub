@@ -108,6 +108,14 @@ func (s *Server) handlePublic(w http.ResponseWriter, r *http.Request) {
 		s.serveGenerated(w, r, rel, "text/html; charset=utf-8")
 		return
 	}
+	if a, ok := s.protectedArticle(r, sl); ok {
+		if !trailing {
+			http.Redirect(w, r, "/"+sl+"/", http.StatusMovedPermanently)
+			return
+		}
+		s.serveProtected(w, r, a)
+		return
+	}
 	newSlug, err := s.db.ResolveRedirect(r.Context(), sl)
 	if err == nil && newSlug != sl {
 		http.Redirect(w, r, "/"+newSlug+"/", http.StatusMovedPermanently)

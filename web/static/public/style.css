@@ -123,3 +123,13 @@ main, .site-header, .site-footer { max-width: 860px; margin: 0 auto; padding: 0 
 .qr-primary { color: #fff; background: #1f883d; border-color: rgba(31,35,40,.15); }
 @media (prefers-color-scheme: dark) { .qr-primary { background: #238636; } }
 @media print { .qr-btn, .qr-dialog { display: none !important; } }
+
+/* Password form of protected (unlisted) articles */
+.unlock-form { max-width: 360px; margin: 48px auto; display: flex; flex-direction: column; gap: 12px; padding: 24px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-subtle); }
+.unlock-form h1 { font-size: 20px; margin: 0; border: 0; padding: 0; }
+.unlock-form p { margin: 0; }
+.unlock-form label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; }
+.unlock-form input { font: inherit; padding: 5px 12px; color: var(--fg); background: var(--bg); border: 1px solid var(--border); border-radius: 6px; }
+.unlock-form button { font: inherit; font-weight: 500; padding: 5px 16px; color: #fff; background: #1f883d; border: 1px solid rgba(31,35,40,.15); border-radius: 6px; cursor: pointer; }
+.unlock-error { color: #d1242f; }
+@media (prefers-color-scheme: dark) { .unlock-form button { background: #238636; } .unlock-error { color: #ff7b72; } }
