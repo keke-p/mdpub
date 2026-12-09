@@ -5,7 +5,7 @@
 <div class="page-head">
 <h1>{{if .IsNew}}新規作成{{else}}編集{{end}}</h1>
 <div class="head-links">
-{{- if and (not .IsNew) $a.IsPublished}}<a id="public-link" href="/{{$a.Slug}}/" target="_blank" rel="noopener">公開ページを開く ↗</a>{{end}}
+{{- if and (not .IsNew) $a.IsPublished}}<a id="public-link" href="/{{$a.Slug}}/" target="_blank" rel="noopener" data-qr="/{{$a.Slug}}/">公開ページを開く ↗</a>{{end}}
 </div>
 </div>
 <div class="fields">

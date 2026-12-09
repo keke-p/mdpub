@@ -96,6 +96,7 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("POST /_admin/preview", s.requireAuth(s.handlePreview))
 	mux.Handle("POST /_admin/upload", s.requireAuth(s.handleUpload))
 	mux.Handle("POST /_admin/rebuild", s.requireAuth(s.handleRebuild))
+	mux.Handle("GET /_admin/qr", s.requireAuth(s.handleQR))
 	mux.Handle("GET /_admin/images", s.requireAuth(s.handleImages))
 	mux.Handle("POST /_admin/images/{hash}/delete", s.requireAuth(s.handleImageDelete))
 	mux.Handle("POST /_admin/images/delete-unreferenced", s.requireAuth(s.handleImagesDeleteUnreferenced))

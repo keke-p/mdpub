@@ -13,7 +13,7 @@
 <td>{{if .IsPublished}}<span class="badge badge-published">公開</span>{{else}}<span class="badge badge-draft">下書き</span>{{end}}</td>
 <td><code>{{.Slug}}</code></td>
 <td><time datetime="{{.UpdatedAt.Format "2006-01-02T15:04:05Z07:00"}}">{{localtime .UpdatedAt}}</time></td>
-<td>{{if .IsPublished}}<a href="/{{.Slug}}/" target="_blank" rel="noopener">/{{.Slug}}/ ↗</a>{{else}}<span class="muted">—</span>{{end}}</td>
+<td>{{if .IsPublished}}<a href="/{{.Slug}}/" target="_blank" rel="noopener" data-qr="/{{.Slug}}/">/{{.Slug}}/ ↗</a>{{else}}<span class="muted">—</span>{{end}}</td>
 </tr>
 {{- end}}
 </tbody>

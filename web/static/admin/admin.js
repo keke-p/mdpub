@@ -13,6 +13,111 @@
     });
   });
 
+
+  // ---- QR codes: a button after every a[data-qr] opens a resizable popup ----
+  var baseURL = document.body.dataset.baseUrl || "";
+  var QR_MIN = 128, QR_MAX = 1024, QR_STEP = 32, QR_DEFAULT = 256;
+  var QR_ICON = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="currentColor">' +
+    '<path d="M1 1h6v6H1zm1.5 1.5v3h3v-3zM9 1h6v6H9zm1.5 1.5v3h3v-3zM1 9h6v6H1zm1.5 1.5v3h3v-3z"/>' +
+    '<path d="M3 3h2v2H3zm8 0h2v2h-2zM3 11h2v2H3zm6-2h2v2H9zm2 2h2v2h-2zm2-2h2v2h-2zm0 4h2v2h-2zm-4 0h2v2H9z"/></svg>';
+  var qrDialog = null;
+
+  function qrSavedSize() {
+    var n = parseInt(localStorage.getItem("mdpub.qrSize"), 10);
+    return n >= QR_MIN && n <= QR_MAX ? n : QR_DEFAULT;
+  }
+  function qrSrc(path, size, download) {
+    return "/_admin/qr?path=" + encodeURIComponent(path) + "&size=" + size + (download ? "&download=1" : "");
+  }
+  function buildQRDialog() {
+    var d = document.createElement("dialog");
+    d.className = "qr-dialog";
+    d.innerHTML =
+      '<div class="qr-head"><strong>QRコード</strong>' +
+      '<button type="button" class="qr-close" aria-label="閉じる" title="閉じる (Esc)">×</button></div>' +
+      '<div class="qr-url"></div>' +
+      '<div class="qr-stage"><img class="qr-img" alt=""></div>' +
+      '<div class="qr-controls">' +
+      '<label class="qr-size-label">サイズ <input type="range" class="qr-range" min="' + QR_MIN + '" max="' + QR_MAX + '" step="' + QR_STEP + '"></label>' +
+      '<span class="qr-size-num"><input type="number" class="qr-number" min="' + QR_MIN + '" max="' + QR_MAX + '" step="' + QR_STEP + '"> px</span>' +
+      '</div>' +
+      '<div class="qr-actions">' +
+      '<button type="button" class="btn btn-small qr-copy">URLをコピー</button>' +
+      '<a class="btn btn-small btn-primary qr-download" href="#">PNGをダウンロード</a>' +
+      '</div>';
+    document.body.appendChild(d);
+    var img = d.querySelector(".qr-img");
+    var range = d.querySelector(".qr-range");
+    var number = d.querySelector(".qr-number");
+    var dl = d.querySelector(".qr-download");
+    var copyBtn = d.querySelector(".qr-copy");
+    var timer = 0;
+
+    function setSize(n, immediate) {
+      n = Math.round(Number(n));
+      if (!(n >= QR_MIN)) n = QR_MIN;
+      if (n > QR_MAX) n = QR_MAX;
+      range.value = n;
+      if (document.activeElement !== number) number.value = n;
+      // Resize at once (pixelated upscale looks the same), then fetch a
+      // crisp image at the exact size once the slider settles.
+      img.style.width = n + "px";
+      dl.href = qrSrc(d.dataset.path, n, true);
+      localStorage.setItem("mdpub.qrSize", String(n));
+      clearTimeout(timer);
+      var load = function () { img.src = qrSrc(d.dataset.path, n, false); };
+      if (immediate) load(); else timer = setTimeout(load, 150);
+    }
+    range.addEventListener("input", function () { setSize(range.value); });
+    number.addEventListener("change", function () { setSize(number.value, true); number.value = Math.min(QR_MAX, Math.max(QR_MIN, Math.round(Number(number.value)) || QR_MIN)); });
+    number.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); number.blur(); setSize(number.value, true); } });
+    img.addEventListener("error", function () { d.querySelector(".qr-url").textContent = "QRコードを生成できませんでした"; });
+    d.querySelector(".qr-close").addEventListener("click", function () { d.close(); });
+    // Click on the backdrop (outside the dialog box) closes it.
+    d.addEventListener("click", function (e) {
+      if (e.target !== d) return;
+      var r = d.getBoundingClientRect();
+      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close();
+    });
+    copyBtn.addEventListener("click", function () {
+      var url = d.dataset.url;
+      (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(function () {
+        copyBtn.textContent = "コピーしました";
+      }, function () {
+        window.prompt("URLをコピーしてください", url);
+      });
+      setTimeout(function () { copyBtn.textContent = "URLをコピー"; }, 1500);
+    });
+    d.mdpubOpen = function (path) {
+      d.dataset.path = path;
+      d.dataset.url = baseURL + path;
+      d.querySelector(".qr-url").textContent = baseURL + path;
+      img.alt = "QRコード: " + baseURL + path;
+      img.removeAttribute("src");
+      setSize(qrSavedSize(), true);
+      d.showModal();
+      range.focus();
+    };
+    return d;
+  }
+  function openQR(path) {
+    if (!qrDialog) qrDialog = buildQRDialog();
+    qrDialog.mdpubOpen(path);
+  }
+  function attachQR(a) {
+    if (a.dataset.qrAttached) return;
+    a.dataset.qrAttached = "1";
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "qr-btn";
+    b.title = "QRコードを表示";
+    b.setAttribute("aria-label", "QRコードを表示: " + baseURL + a.dataset.qr);
+    b.innerHTML = QR_ICON;
+    b.addEventListener("click", function (e) { e.preventDefault(); openQR(a.dataset.qr); });
+    a.insertAdjacentElement("afterend", b);
+  }
+  document.querySelectorAll("a[data-qr]").forEach(attachQR);
+
   var form = document.getElementById("article-form");
   if (!form) return;
   var ta = document.getElementById("body");
@@ -76,7 +181,9 @@
       var a = document.createElement("a");
       a.id = "public-link"; a.href = url; a.target = "_blank"; a.rel = "noopener";
       a.textContent = "公開ページを開く ↗";
+      a.dataset.qr = url;
       holder.appendChild(a);
+      attachQR(a);
     }
   }
 

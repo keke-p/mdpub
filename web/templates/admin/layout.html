@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="/_assets/admin/admin.css?v={{.AssetVersion}}">
 <script defer src="/_assets/admin/admin.js?v={{.AssetVersion}}"></script>
 </head>
-<body class="admin" data-asset-version="{{.AssetVersion}}"{{if .CSRF}} data-csrf="{{.CSRF}}"{{end}}>
+<body class="admin" data-asset-version="{{.AssetVersion}}" data-base-url="{{.BaseURL}}"{{if .CSRF}} data-csrf="{{.CSRF}}"{{end}}>
 <header class="admin-header">
 <a class="brand" href="/_admin/">mdpub</a>
 {{- if .LoggedIn}}
