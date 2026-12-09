@@ -1,0 +1,30 @@
+{{define "content"}}
+<div class="page-head">
+<h1>未参照の画像</h1>
+{{- if .Images}}
+<form method="post" action="/_admin/images/delete-unreferenced" class="inline" data-confirm="未参照の画像 {{len .Images}} 件をすべて削除しますか？">
+<input type="hidden" name="csrf_token" value="{{.CSRF}}">
+<button type="submit" class="btn btn-danger">すべて削除</button>
+</form>
+{{- end}}
+</div>
+<p class="muted">どの記事（下書きを含む）の本文からも参照されていない画像です。自動では削除されません。全 {{.ImageTotal}} 件中 {{len .Images}} 件が未参照です。</p>
+{{- if .Images}}
+<ul class="image-grid">
+{{- range .Images}}
+<li>
+<a href="/_media/{{.FileName}}" target="_blank" rel="noopener"><img src="/_media/{{.FileName}}" alt="" loading="lazy"></a>
+<div class="image-meta">
+<code title="{{.FileName}}">{{printf "%.12s" .Hash}}….{{.Ext}}</code><br>
+{{.Width}}×{{.Height}} · {{humanSize .Size}}<br>
+<span class="muted">{{localtime .CreatedAt}}</span>
+</div>
+<form method="post" action="/_admin/images/{{.Hash}}/delete" data-confirm="この画像を削除しますか？">
+<input type="hidden" name="csrf_token" value="{{$.CSRF}}">
+<button type="submit" class="btn btn-small btn-danger">削除</button>
+</form>
+</li>
+{{- end}}
+</ul>
+{{- end}}
+{{end}}

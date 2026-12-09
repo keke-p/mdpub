@@ -1,0 +1,8 @@
+{{define "head-common"}}<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="generator" content="mdpub">
+<link rel="alternate" type="application/atom+xml" title="{{.SiteTitle}}" href="/feed.xml">
+<link rel="stylesheet" href="/_assets/public/style.css?v={{.AssetVersion}}">{{end}}
+{{define "header"}}<header class="site-header"><a class="site-title" href="/">{{.SiteTitle}}</a><a class="feed-link" href="/feed.xml">Feed</a></header>{{end}}
+{{define "footer"}}<footer class="site-footer"><a href="/">{{.SiteTitle}}</a> · <a href="/feed.xml">Atom feed</a></footer>{{end}}

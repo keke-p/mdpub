@@ -1,0 +1,100 @@
+/* mdpub public pages: GitHub-like Markdown typography, light/dark. */
+:root {
+  --fg: #1f2328;
+  --fg-muted: #59636e;
+  --bg: #ffffff;
+  --bg-subtle: #f6f8fa;
+  --border: #d1d9e0;
+  --border-muted: #d1d9e0b3;
+  --link: #0969da;
+  --code-bg: #818b981f;
+  --mark: #fff8c5;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fg: #f0f6fc;
+    --fg-muted: #9198a1;
+    --bg: #0d1117;
+    --bg-subtle: #151b23;
+    --border: #3d444d;
+    --border-muted: #3d444db3;
+    --link: #4493f8;
+    --code-bg: #656c7633;
+    --mark: #bb800926;
+  }
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body {
+  margin: 0;
+  color: var(--fg);
+  background: var(--bg);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", Meiryo, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+  font-size: 16px;
+  line-height: 1.75;
+  word-wrap: break-word;
+}
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; }
+main, .site-header, .site-footer { max-width: 860px; margin: 0 auto; padding: 0 20px; }
+.site-header { display: flex; justify-content: space-between; align-items: baseline; padding-top: 24px; padding-bottom: 8px; }
+.site-title { font-weight: 600; font-size: 18px; color: var(--fg); }
+.feed-link { font-size: 14px; color: var(--fg-muted); }
+.site-footer { margin-top: 64px; padding-top: 16px; padding-bottom: 32px; border-top: 1px solid var(--border-muted); font-size: 14px; color: var(--fg-muted); }
+.site-footer a { color: var(--fg-muted); }
+
+.article-header { margin: 32px 0 24px; padding-bottom: 12px; border-bottom: 1px solid var(--border-muted); }
+.article-title { font-size: 2em; line-height: 1.3; margin: 0 0 8px; }
+.article-meta { margin: 0; color: var(--fg-muted); font-size: 14px; }
+
+.article-list { list-style: none; padding: 0; margin: 24px 0; }
+.article-list li { padding: 16px 0; border-bottom: 1px solid var(--border-muted); }
+.article-list .entry-title { font-size: 1.25em; font-weight: 600; margin-right: 12px; }
+.article-list time { color: var(--fg-muted); font-size: 14px; white-space: nowrap; }
+.article-list .entry-description { margin: 4px 0 0; color: var(--fg-muted); }
+.empty { color: var(--fg-muted); }
+
+/* Markdown body */
+.markdown-body > *:first-child { margin-top: 0 !important; }
+.markdown-body p, .markdown-body blockquote, .markdown-body ul, .markdown-body ol, .markdown-body dl,
+.markdown-body table, .markdown-body pre, .markdown-body details, .markdown-body .math-display { margin-top: 0; margin-bottom: 16px; }
+.markdown-body h1, .markdown-body h2, .markdown-body h3, .markdown-body h4, .markdown-body h5, .markdown-body h6 {
+  margin-top: 24px; margin-bottom: 16px; font-weight: 600; line-height: 1.25; scroll-margin-top: 16px;
+}
+.markdown-body h1 { font-size: 2em; padding-bottom: .3em; border-bottom: 1px solid var(--border-muted); }
+.markdown-body h2 { font-size: 1.5em; padding-bottom: .3em; border-bottom: 1px solid var(--border-muted); }
+.markdown-body h3 { font-size: 1.25em; }
+.markdown-body h4 { font-size: 1em; }
+.markdown-body h5 { font-size: .875em; }
+.markdown-body h6 { font-size: .85em; color: var(--fg-muted); }
+.markdown-body ul, .markdown-body ol { padding-left: 2em; }
+.markdown-body li + li { margin-top: .25em; }
+.markdown-body li > ul, .markdown-body li > ol { margin-top: .25em; margin-bottom: 0; }
+.markdown-body li:has(> input[type="checkbox"]) { list-style: none; }
+.markdown-body li > input[type="checkbox"] { margin: 0 .3em .25em -1.4em; vertical-align: middle; }
+.markdown-body blockquote { margin-left: 0; margin-right: 0; padding: 0 1em; color: var(--fg-muted); border-left: .25em solid var(--border); }
+.markdown-body hr { height: .25em; padding: 0; margin: 24px 0; background: var(--border); border: 0; }
+.markdown-body img { max-width: 100%; height: auto; box-sizing: content-box; }
+.markdown-body table { display: block; width: max-content; max-width: 100%; overflow: auto; border-spacing: 0; border-collapse: collapse; }
+.markdown-body th { font-weight: 600; }
+.markdown-body th, .markdown-body td { padding: 6px 13px; border: 1px solid var(--border); }
+.markdown-body tr { background: var(--bg); border-top: 1px solid var(--border-muted); }
+.markdown-body tr:nth-child(2n) { background: var(--bg-subtle); }
+.markdown-body code, .markdown-body tt, .markdown-body pre {
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 85%;
+}
+.markdown-body code { padding: .2em .4em; margin: 0; white-space: break-spaces; background: var(--code-bg); border-radius: 6px; }
+.markdown-body pre { padding: 16px; overflow: auto; line-height: 1.45; background: var(--bg-subtle); border-radius: 6px; }
+.markdown-body pre code { padding: 0; background: transparent; border-radius: 0; white-space: pre; font-size: 100%; }
+.markdown-body pre.chroma { background: var(--bg-subtle); }
+.markdown-body pre.mermaid { background: transparent; text-align: center; font-family: inherit; }
+.markdown-body pre.mermaid:not([data-processed]) { background: var(--bg-subtle); text-align: left; font-family: ui-monospace, monospace; }
+.markdown-body mark { background: var(--mark); color: inherit; }
+.markdown-body del { color: var(--fg-muted); }
+.markdown-body .math-display { overflow-x: auto; overflow-y: hidden; text-align: center; }
+.markdown-body .math-display:not([data-rendered]), .markdown-body .math-inline:not([data-rendered]) { font-family: ui-monospace, monospace; font-size: 90%; }
+.markdown-body .footnotes { font-size: 85%; color: var(--fg-muted); margin-top: 32px; }
+.markdown-body .footnotes hr { height: 1px; }
+.markdown-body sup a.footnote-ref::before { content: "["; }
+.markdown-body sup a.footnote-ref::after { content: "]"; }

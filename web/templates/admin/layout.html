@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex, nofollow">
+<title>{{if .Title}}{{.Title}} | {{end}}mdpub admin</title>
+<link rel="stylesheet" href="/_assets/public/style.css?v={{.AssetVersion}}">
+<link rel="stylesheet" href="/_assets/chroma.css?v={{.AssetVersion}}">
+<link rel="stylesheet" href="/_assets/admin/admin.css?v={{.AssetVersion}}">
+<script defer src="/_assets/admin/admin.js?v={{.AssetVersion}}"></script>
+</head>
+<body class="admin" data-asset-version="{{.AssetVersion}}"{{if .CSRF}} data-csrf="{{.CSRF}}"{{end}}>
+<header class="admin-header">
+<a class="brand" href="/_admin/">mdpub</a>
+{{- if .LoggedIn}}
+<nav>
+<a href="/_admin/">記事</a>
+<a href="/_admin/new">新規作成</a>
+<a href="/_admin/images">画像</a>
+<a href="/" target="_blank" rel="noopener">公開サイト ↗</a>
+<form method="post" action="/_admin/rebuild" class="inline" data-confirm="すべての公開ページを再生成しますか？">
+<input type="hidden" name="csrf_token" value="{{.CSRF}}">
+<button type="submit" class="btn-link">全再生成</button>
+</form>
+<form method="post" action="/_admin/logout" class="inline">
+<input type="hidden" name="csrf_token" value="{{.CSRF}}">
+<button type="submit" class="btn-link">ログアウト</button>
+</form>
+</nav>
+{{- end}}
+</header>
+<main class="admin-main">
+{{- with .Flash}}<div class="flash flash-ok" role="status">{{.}}</div>{{end}}
+{{- with .Error}}<div class="flash flash-error" role="alert">{{.}}</div>{{end}}
+{{template "content" .}}
+</main>
+</body>
+</html>

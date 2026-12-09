@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+{{template "head-common" .}}
+<title>{{.Title}} | {{.SiteTitle}}</title>
+{{- with .Description}}
+<meta name="description" content="{{.}}">{{end}}
+<link rel="canonical" href="{{.URL}}">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="{{.SiteTitle}}">
+<meta property="og:title" content="{{.Title}}">
+{{- with .Description}}
+<meta property="og:description" content="{{.}}">{{end}}
+<meta property="og:url" content="{{.URL}}">
+{{- if .OGImage}}
+<meta property="og:image" content="{{.OGImage}}">
+<meta name="twitter:card" content="summary_large_image">
+{{- else}}
+<meta name="twitter:card" content="summary">
+{{- end}}
+<link rel="stylesheet" href="/_assets/chroma.css?v={{.AssetVersion}}">
+{{- if .HasMath}}
+<link rel="stylesheet" href="/_assets/vendor/katex/katex.min.css?v={{.AssetVersion}}">
+<script defer src="/_assets/vendor/katex/katex.min.js?v={{.AssetVersion}}"></script>
+<script defer src="/_assets/public/katex-init.js?v={{.AssetVersion}}"></script>
+{{- end}}
+{{- if .HasMermaid}}
+<script defer src="/_assets/vendor/mermaid/mermaid.min.js?v={{.AssetVersion}}"></script>
+<script defer src="/_assets/public/mermaid-init.js?v={{.AssetVersion}}"></script>
+{{- end}}
+</head>
+<body>
+{{template "header" .}}
+<main>
+<article>
+<header class="article-header">
+<h1 class="article-title">{{.Title}}</h1>
+<p class="article-meta"><time datetime="{{.PublishedAt.Format "2006-01-02T15:04:05Z07:00"}}">{{.PublishedAt.Format "2006-01-02"}}</time>
+{{- if .ShowUpdated}} <span class="updated">（更新: <time datetime="{{.UpdatedAt.Format "2006-01-02T15:04:05Z07:00"}}">{{.UpdatedAt.Format "2006-01-02"}}</time>）</span>{{end}}</p>
+</header>
+<div class="markdown-body">
+{{.Content}}
+</div>
+</article>
+</main>
+{{template "footer" .}}
+</body>
+</html>

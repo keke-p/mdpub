@@ -1,0 +1,46 @@
+# Sample deployment behind Traefik (Traefik terminates TLS).
+# Adjust the host name, the Traefik network and the cert resolver.
+#
+#   docker compose up -d --build
+#   docker compose exec mdpub mdpub rebuild
+#
+services:
+  mdpub:
+    build: .
+    image: mdpub:latest
+    restart: unless-stopped
+    environment:
+      BASE_URL: https://p.example.com
+      SITE_TITLE: My Notes
+      ADMIN_USER: admin
+      # Output of `mdpub hash-password`, kept in .env next to this file.
+      # (If you paste it here instead, double every "$" as "$$".)
+      ADMIN_PASSWORD_HASH: ${MDPUB_ADMIN_PASSWORD_HASH:?set MDPUB_ADMIN_PASSWORD_HASH in .env}
+      # Traefik's address range on the shared network: X-Forwarded-For is
+      # only trusted from these addresses (used for login rate limiting).
+      TRUSTED_PROXIES: 172.16.0.0/12
+      TZ: Asia/Tokyo
+      # MAX_UPLOAD_MB: "20"
+      # IMAGE_MAX_EDGE: "2000"
+      # ALLOW_RAW_HTML: "false"
+    volumes:
+      - mdpub-data:/data
+    networks:
+      - traefik
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=traefik
+      - traefik.http.routers.mdpub.rule=Host(`p.example.com`)
+      - traefik.http.routers.mdpub.entrypoints=websecure
+      - traefik.http.routers.mdpub.tls=true
+      - traefik.http.routers.mdpub.tls.certresolver=letsencrypt
+      - traefik.http.services.mdpub.loadbalancer.server.port=8080
+      # Optional: allow larger uploads through Traefik's buffering middleware
+      # if you use one; mdpub itself enforces MAX_UPLOAD_MB.
+
+volumes:
+  mdpub-data:
+
+networks:
+  traefik:
+    external: true

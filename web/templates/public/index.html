@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+{{template "head-common" .}}
+<title>{{.SiteTitle}}</title>
+<link rel="canonical" href="{{.URL}}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="{{.SiteTitle}}">
+<meta property="og:title" content="{{.SiteTitle}}">
+<meta property="og:url" content="{{.URL}}">
+<meta name="twitter:card" content="summary">
+</head>
+<body>
+{{template "header" .}}
+<main>
+{{- if .Articles}}
+<ul class="article-list">
+{{- range .Articles}}
+<li>
+<a class="entry-title" href="/{{.Slug}}/">{{.Title}}</a>
+<time datetime="{{.PublishedAt.Format "2006-01-02T15:04:05Z07:00"}}">{{.PublishedAt.Format "2006-01-02"}}</time>
+{{- with .Description}}
+<p class="entry-description">{{.}}</p>{{end}}
+</li>
+{{- end}}
+</ul>
+{{- else}}
+<p class="empty">まだ記事がありません。</p>
+{{- end}}
+</main>
+{{template "footer" .}}
+</body>
+</html>

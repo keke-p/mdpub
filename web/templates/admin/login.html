@@ -1,0 +1,9 @@
+{{define "content"}}
+<form method="post" action="/_admin/login" class="login-form">
+<h1>ログイン</h1>
+<input type="hidden" name="csrf_token" value="{{.LoginCSRF}}">
+<label>ユーザー名<input name="username" autocomplete="username" required autofocus></label>
+<label>パスワード<input name="password" type="password" autocomplete="current-password" required></label>
+<button type="submit" class="btn-primary">ログイン</button>
+</form>
+{{end}}

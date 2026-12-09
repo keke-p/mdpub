@@ -1,0 +1,69 @@
+{{define "content"}}
+{{- $a := .Article}}
+<form id="article-form" class="article-form" method="post" action="{{if .IsNew}}/_admin/articles{{else}}/_admin/articles/{{$a.ID}}{{end}}">
+<input type="hidden" name="csrf_token" value="{{.CSRF}}">
+<div class="page-head">
+<h1>{{if .IsNew}}新規作成{{else}}編集{{end}}</h1>
+<div class="head-links">
+{{- if and (not .IsNew) $a.IsPublished}}<a id="public-link" href="/{{$a.Slug}}/" target="_blank" rel="noopener">公開ページを開く ↗</a>{{end}}
+</div>
+</div>
+<div class="fields">
+<label class="field field-title">タイトル
+<input name="title" value="{{$a.Title}}" required maxlength="300" autocomplete="off">
+</label>
+<label class="field field-slug">slug
+<span class="slug-input"><span class="slug-prefix">{{.BaseURL}}/</span><input name="slug" value="{{$a.Slug}}" required maxlength="200" pattern="[a-z0-9_\-\/]+" autocomplete="off" spellcheck="false" placeholder="notes/2026/example"></span>
+</label>
+<label class="field field-status">状態
+<select name="status">
+<option value="draft"{{if not $a.IsPublished}} selected{{end}}>下書き</option>
+<option value="published"{{if $a.IsPublished}} selected{{end}}>公開</option>
+</select>
+</label>
+<label class="field field-description">description（任意・OGPに使用）
+<input name="description" value="{{$a.Description}}" maxlength="500" autocomplete="off">
+</label>
+</div>
+
+<div class="editor" id="editor">
+<div class="editor-head">
+<div class="tabs" role="tablist">
+<button type="button" class="tab selected" role="tab" aria-selected="true" data-tab="write">Write</button>
+<button type="button" class="tab" role="tab" aria-selected="false" data-tab="preview">Preview</button>
+</div>
+<div class="toolbar" role="toolbar" aria-label="書式">
+<button type="button" data-md="heading" title="見出し">H</button>
+<button type="button" data-md="bold" title="太字 (Ctrl+B)"><b>B</b></button>
+<button type="button" data-md="italic" title="斜体 (Ctrl+I)"><i>I</i></button>
+<button type="button" data-md="quote" title="引用">❝</button>
+<button type="button" data-md="code" title="コード (Ctrl+E)">&lt;/&gt;</button>
+<button type="button" data-md="link" title="リンク (Ctrl+K)">🔗</button>
+<button type="button" data-md="ul" title="箇条書き">•≡</button>
+<button type="button" data-md="ol" title="番号付きリスト">1≡</button>
+<button type="button" data-md="task" title="タスクリスト">☑</button>
+<button type="button" data-md="image" title="画像を追加">🖼</button>
+</div>
+</div>
+<div class="panel panel-write" data-panel="write">
+<textarea id="body" name="body" spellcheck="false" placeholder="Markdownで書く…">{{$a.Body}}</textarea>
+<label class="upload-bar">
+<input type="file" id="file-input" accept="image/jpeg,image/png,image/gif,image/webp" multiple>
+<span>画像は貼り付け・ドラッグ＆ドロップ、または<span class="link">ここをクリックして選択</span>できます（JPEG / PNG / GIF / WebP）</span>
+</label>
+</div>
+<div class="panel panel-preview markdown-body" data-panel="preview" hidden></div>
+</div>
+
+<div class="form-actions">
+<span id="save-status" class="muted" role="status" aria-live="polite"></span>
+<button type="submit" class="btn btn-primary">保存 <kbd>Ctrl+S</kbd></button>
+</div>
+</form>
+{{- if not .IsNew}}
+<form method="post" action="/_admin/articles/{{$a.ID}}/delete" class="danger-zone" data-confirm="「{{$a.Title}}」を削除しますか？公開中のページも削除されます。この操作は取り消せません。">
+<input type="hidden" name="csrf_token" value="{{.CSRF}}">
+<button type="submit" class="btn btn-danger">この記事を削除</button>
+</form>
+{{- end}}
+{{end}}

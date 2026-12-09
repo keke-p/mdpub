@@ -1,0 +1,24 @@
+{{define "content"}}
+<div class="page-head">
+<h1>記事</h1>
+<a class="btn btn-primary" href="/_admin/new">新規作成</a>
+</div>
+{{- if .Articles}}
+<table class="article-table">
+<thead><tr><th>タイトル</th><th>状態</th><th>slug</th><th>更新日時</th><th>公開URL</th></tr></thead>
+<tbody>
+{{- range .Articles}}
+<tr>
+<td><a href="/_admin/articles/{{.ID}}">{{.Title}}</a></td>
+<td>{{if .IsPublished}}<span class="badge badge-published">公開</span>{{else}}<span class="badge badge-draft">下書き</span>{{end}}</td>
+<td><code>{{.Slug}}</code></td>
+<td><time datetime="{{.UpdatedAt.Format "2006-01-02T15:04:05Z07:00"}}">{{localtime .UpdatedAt}}</time></td>
+<td>{{if .IsPublished}}<a href="/{{.Slug}}/" target="_blank" rel="noopener">/{{.Slug}}/ ↗</a>{{else}}<span class="muted">—</span>{{end}}</td>
+</tr>
+{{- end}}
+</tbody>
+</table>
+{{- else}}
+<p class="muted">まだ記事がありません。<a href="/_admin/new">最初の記事を書く</a></p>
+{{- end}}
+{{end}}
