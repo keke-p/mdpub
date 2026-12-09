@@ -39,11 +39,11 @@
       '<div class="qr-stage"><img class="qr-img" alt=""></div>' +
       '<div class="qr-controls">' +
       '<label class="qr-size-label">サイズ <input type="range" class="qr-range" min="' + QR_MIN + '" max="' + QR_MAX + '" step="' + QR_STEP + '"></label>' +
-      '<span class="qr-size-num"><input type="number" class="qr-number" min="' + QR_MIN + '" max="' + QR_MAX + '" step="' + QR_STEP + '"> px</span>' +
+      '<span class="qr-size-num"><input type="number" class="qr-number" min="' + QR_MIN + '" max="' + QR_MAX + '" step="' + QR_STEP + '" aria-label="サイズ（px）"> px</span>' +
       '</div>' +
       '<div class="qr-actions">' +
-      '<button type="button" class="btn btn-small qr-copy">URLをコピー</button>' +
-      '<a class="btn btn-small btn-primary qr-download" href="#">PNGをダウンロード</a>' +
+      '<button type="button" class="qr-copy">URLをコピー</button>' +
+      '<a class="qr-download qr-primary" href="#">PNGをダウンロード</a>' +
       '</div>';
     document.body.appendChild(d);
     var img = d.querySelector(".qr-img");

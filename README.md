@@ -68,7 +68,7 @@ mdpub version
 | `/<slug>/` | 記事（`/data/public/<slug>/index.html`）。`/<slug>` は `/<slug>/` に301 |
 | `/feed.xml` | Atomフィード（最新20件） |
 | `/_media/<sha256>.<ext>` | アップロード画像（immutableでキャッシュ） |
-| `/_assets/...` | CSS/JS（ハイライト・Mermaid・KaTeX）。バイナリに埋め込み |
+| `/_assets/...` | CSS/JS（ハイライト・Mermaid・KaTeX・QRコード）。バイナリに埋め込み |
 | `/_admin/...` | 管理画面（要ログイン） |
 | `/_health` | ヘルスチェック |
 
@@ -123,7 +123,9 @@ docker compose exec mdpub mdpub rebuild
 - **Cookie**: `Secure` 固定です。HTTPで動かす場合は `localhost` 以外ではログインできません（ブラウザがCookieを保存しないため）。
 - **CSRF**: ログイン後はセッションごとのトークン（フォームの `csrf_token` または `X-CSRF-Token` ヘッダー）、ログインフォームはダブルサブミットCookieで保護しています。
 - **ログインのレート制限**: IPごとに15分間で5回失敗すると、その後は一時的に拒否します（メモリ上で管理）。
-- **QRコード**: 管理画面の公開URL（記事一覧の「公開URL」列と編集画面の「公開ページを開く」）の後ろのアイコンから表示できます。サイズは128〜1024px（数値入力なら64〜2048px）でその場で変えられ、PNGでダウンロードできます。QRコードの中身は常に `BASE_URL` + 記事のパスです（`/_admin/qr?path=/<slug>/&size=<px>`）。モジュールが同じ幅になるよう整数倍で描画するので、指定サイズとの差は白い余白になります。
+- **QRコード**: QRアイコンは次の2か所に付きます。サイズは128〜1024px（数値入力なら64〜2048px）でその場で変えられ、PNGでダウンロードでき、URLのコピーもできます。どちらも、各マスが同じ幅になるよう整数倍で描画し、指定サイズとの差は白い余白になります。
+  - 管理画面: 記事一覧の「公開URL」列と編集画面の「公開ページを開く」の後ろに付きます。QRはサーバー側で作り（`/_admin/qr?path=/<slug>/&size=<px>`）、中身は常に `BASE_URL` + 記事のパスです。
+  - 公開ページ: 記事本文中のhttp(s)リンクの後ろに付きます。ページ内リンク（`#...`・脚注）、`mailto:` など、画像だけのリンク、コード内やMermaid図の中のリンクには付けません。アイコンはJSで付けるので、保存されるHTMLとフィードには入りません。QRはブラウザで作ります（同梱の qrcode-generator は最初にアイコンを押したときだけ読み込みます）。相対リンクは表示中のページのホストを基準に絶対URLにします。
 - **未参照の画像**: 下書きを含むすべての記事本文に `/_media/<hash>.` が現れない画像を「未参照」とします。自動削除はしません。
 - **フィードのID**: slugを変えても変わらないよう `tag:<host>,<作成日>:article-<id>` 形式にしています。
 - **全再生成**: 起動時に、テンプレート・アセット・レンダラーのバージョンと出力に影響する設定のハッシュを前回と比べ、異なれば全再生成します。全再生成では公開中でない記事のHTMLも掃除します。
@@ -133,7 +135,7 @@ docker compose exec mdpub mdpub rebuild
 ```sh
 make test      # go test ./...
 make lint      # go vet + staticcheck + gofmt
-make vendor    # Mermaid / KaTeX を web/static/vendor に取得し直す
+make vendor    # Mermaid / KaTeX / qrcode-generator を web/static/vendor に取得し直す
 make testdata  # EXIF入りのテスト画像を再生成
 ```
 
@@ -145,4 +147,4 @@ export ADMIN_PASSWORD_HASH="$(echo 'your-password' | go run . hash-password)"
 go run .
 ```
 
-同梱ライブラリ: Mermaid 12.4.1（MIT）、KaTeX 0.19.1（MIT）。ライセンスは `web/static/vendor/*/LICENSE` にあります。
+同梱ライブラリ: Mermaid 12.4.1（MIT）、KaTeX 0.19.1（MIT）、qrcode-generator 2.0.4（MIT）。ライセンスは `web/static/vendor/*/LICENSE`（qrcode-generator はファイル先頭のコメント）にあります。

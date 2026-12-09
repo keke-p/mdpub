@@ -1,11 +1,12 @@
 #!/bin/sh
-# Downloads the bundled third-party assets (Mermaid, KaTeX) into
+# Downloads the bundled third-party assets (Mermaid, KaTeX, qrcode-generator) into
 # web/static/vendor. Run from the repository root; commit the result.
 # The files are served from /_assets/vendor/ - no CDN is used at runtime.
 set -eu
 
 MERMAID_VERSION="${MERMAID_VERSION:-12.4.1}"
 KATEX_VERSION="${KATEX_VERSION:-0.19.1}"
+QRCODE_VERSION="${QRCODE_VERSION:-2.0.4}"
 
 dest="web/static/vendor"
 tmp="$(mktemp -d)"
@@ -36,4 +37,12 @@ sed -i -E 's/,url\(fonts\/[^)]+\.(woff|ttf)\) format\("(woff|truetype)"\)//g' "$
 cp "$tmp/katex/package/LICENSE" "$dest/katex/LICENSE"
 echo "$KATEX_VERSION" > "$dest/katex/VERSION"
 
-echo "vendored mermaid $MERMAID_VERSION, katex $KATEX_VERSION"
+fetch qrcode-generator "$QRCODE_VERSION"
+rm -rf "$dest/qrcode-generator"
+mkdir -p "$dest/qrcode-generator"
+# Plain script defining the global `qrcode`; the MIT notice is in its header
+# (the npm package ships no separate LICENSE file).
+cp "$tmp/qrcode-generator/package/dist/qrcode.js" "$dest/qrcode-generator/"
+echo "$QRCODE_VERSION" > "$dest/qrcode-generator/VERSION"
+
+echo "vendored mermaid $MERMAID_VERSION, katex $KATEX_VERSION, qrcode-generator $QRCODE_VERSION"

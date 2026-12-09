@@ -2,6 +2,7 @@ package server
 
 import (
 	"image/png"
+	"net/http"
 	"net/url"
 	"strings"
 	"testing"
@@ -98,6 +99,36 @@ func TestQREndpoint(t *testing.T) {
 		resp, _ := e.get("/_admin/qr?" + q)
 		if resp.StatusCode != 400 {
 			t.Errorf("GET /_admin/qr?%s: %d, want 400", q, resp.StatusCode)
+		}
+	}
+}
+
+func TestPublicArticleQRScript(t *testing.T) {
+	e := newEnv(t)
+	e.login()
+	resp, body := e.saveArticle("/_admin/articles", map[string]string{
+		"title": "Links", "slug": "notes/links", "status": "published",
+		"body": "See [example](https://example.com/) and <https://example.org/x>.",
+	})
+	if resp.StatusCode != http.StatusSeeOther {
+		t.Fatalf("create: %d %s", resp.StatusCode, body)
+	}
+	html, ok := e.publicFile("notes/links/index.html")
+	if !ok {
+		t.Fatal("article not generated")
+	}
+	if !strings.Contains(html, `<script defer src="/_assets/public/qr.js?v=`) {
+		t.Error("article page does not load qr.js")
+	}
+	// The QR buttons are added client-side, so the stored HTML (and the feed
+	// built from the same render) stays free of them.
+	if strings.Contains(html, "qr-btn") {
+		t.Error("generated HTML contains QR buttons")
+	}
+	for _, p := range []string{"/_assets/public/qr.js", "/_assets/vendor/qrcode-generator/qrcode.js"} {
+		resp, body := e.get(p)
+		if resp.StatusCode != 200 || !strings.Contains(resp.Header.Get("Content-Type"), "javascript") || len(body) == 0 {
+			t.Errorf("GET %s: %d %s", p, resp.StatusCode, resp.Header.Get("Content-Type"))
 		}
 	}
 }

@@ -98,3 +98,28 @@ main, .site-header, .site-footer { max-width: 860px; margin: 0 auto; padding: 0 
 .markdown-body .footnotes hr { height: 1px; }
 .markdown-body sup a.footnote-ref::before { content: "["; }
 .markdown-body sup a.footnote-ref::after { content: "]"; }
+
+/* QR code button + popup (public article links and admin public URLs) */
+.qr-btn { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; margin-left: 2px; padding: 0; vertical-align: -3px; background: transparent; color: var(--fg-muted); border: 1px solid transparent; border-radius: 4px; cursor: pointer; }
+.qr-btn:hover { color: var(--link); background: var(--bg-subtle); border-color: var(--border); }
+.qr-btn:focus-visible { outline: 2px solid var(--link); outline-offset: 1px; }
+.qr-dialog { max-width: calc(100vw - 32px); max-height: calc(100vh - 32px); padding: 16px; color: var(--fg); background: var(--bg); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.25); font-size: 14px; line-height: 1.5; }
+.qr-dialog::backdrop { background: rgba(0,0,0,.45); }
+.qr-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 4px; }
+.qr-close { font-size: 20px; line-height: 1; width: 28px; height: 28px; padding: 0; background: transparent; color: var(--fg-muted); border: 0; border-radius: 6px; cursor: pointer; }
+.qr-close:hover { background: var(--bg-subtle); color: var(--fg); }
+.qr-url { font: 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--fg-muted); word-break: break-all; margin-bottom: 12px; max-width: 480px; }
+.qr-stage { display: flex; justify-content: center; align-items: center; min-width: 160px; overflow: auto; max-height: calc(100vh - 220px); }
+/* Always dark-on-white with a light frame: QR scanners need it, even in dark mode. */
+.qr-img, .qr-canvas { display: block; max-width: 100%; height: auto; aspect-ratio: 1; background: #fff; image-rendering: pixelated; border: 1px solid #d0d7de; border-radius: 4px; }
+.qr-error { color: #d1242f; margin: 8px 0; max-width: 480px; }
+.qr-controls { display: flex; align-items: center; gap: 12px; margin-top: 12px; flex-wrap: wrap; }
+.qr-size-label { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 200px; }
+.qr-range { flex: 1; padding: 0; }
+.qr-number { width: 80px; padding: 3px 6px; font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--border); border-radius: 6px; }
+.qr-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+.qr-copy, .qr-download { display: inline-flex; align-items: center; padding: 2px 10px; font: inherit; font-size: 12px; font-weight: 500; line-height: 20px; color: var(--fg); background: var(--bg-subtle); border: 1px solid var(--border); border-radius: 6px; cursor: pointer; text-decoration: none; }
+.qr-copy:hover, .qr-download:hover { text-decoration: none; filter: brightness(0.97); }
+.qr-primary { color: #fff; background: #1f883d; border-color: rgba(31,35,40,.15); }
+@media (prefers-color-scheme: dark) { .qr-primary { background: #238636; } }
+@media print { .qr-btn, .qr-dialog { display: none !important; } }
